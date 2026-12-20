@@ -1,0 +1,12 @@
+[package]
+name = "jira-cli"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+clap = { version = "4.6.10", features = ["derive"] }
+comfy-table = "8.0.1"
+dialoguer = "0.12.1"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
