@@ -154,7 +154,7 @@ impl Frontend {
         // FIX: currently, entering asd as epic_id restarts the prompt
         // but entering non-existing index exits the current state
         let epic_id: u32 = Input::new().with_prompt("Enter epic id").interact_text()?;
-        let epic = self.db.epics.iter().find(|e| e.id == epic_id);
+        let epic = self.db.get_epic(epic_id).ok();
 
         if let Some(epic) = epic {
             let mut table = Table::new();
@@ -170,7 +170,7 @@ impl Frontend {
 
     fn read_story(&self) -> Result<()> {
         let story_id: u32 = Input::new().with_prompt("Enter story id").interact_text()?;
-        let story = self.db.stories.iter().find(|s| s.id == story_id);
+        let story = self.db.get_story(story_id).ok();
 
         if let Some(story) = story {
             let mut table = Table::new();
