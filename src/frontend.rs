@@ -9,16 +9,15 @@ const MENU: &[(&str, &str, State)] = &[
     ("e", "one epic", State::EpicRead),
     ("ce", "create epic", State::EpicCreate),
     // EpicChange,
-    // EpicDelete,
+    ("de", "delete epic", State::EpicDelete),
     //
     ("stories", "all stories", State::StoryReadAll),
     ("s", "one story", State::StoryRead),
     ("cs", "create story", State::StoryCreate),
     // StoryChange,
-    // StoryDelete,
+    ("ds", "delete story", State::StoryDelete),
     //
     ("save", "save", State::Save),
-    // Return,
     ("q", "quit", State::Quit),
 ];
 
@@ -37,7 +36,6 @@ pub enum State {
     StoryDelete,
 
     Save,
-    Return,
     Quit,
 }
 
@@ -61,21 +59,21 @@ impl Frontend {
             match self.state {
                 State::EpicReadAll => self.epic_read_all()?,
                 State::EpicRead => self.read_epic()?,
-                State::EpicCreate => self.epic_create()?,
+                State::EpicCreate => self.create_epic()?,
                 State::EpicChange => todo!(),
-                State::EpicDelete => todo!(),
+                State::EpicDelete => self.delete_epic()?,
 
                 State::StoryReadAll => self.story_read_all()?,
                 State::StoryRead => self.read_story()?,
-                State::StoryCreate => self.story_create()?,
+                State::StoryCreate => self.create_story()?,
                 State::StoryChange => todo!(),
-                State::StoryDelete => todo!(),
+                State::StoryDelete => self.delete_story()?,
 
                 State::Save => self.save()?,
-                State::Return => todo!(),
                 State::Quit => self.quit(),
             }
 
+            println!("");
             self.input_user()?;
             console::Term::stdout().clear_screen()?;
         }
@@ -85,7 +83,7 @@ impl Frontend {
         std::process::exit(0);
     }
 
-    fn epic_create(&mut self) -> Result<()> {
+    fn create_epic(&mut self) -> Result<()> {
         let name: String = Input::new().with_prompt("Name").interact_text()?;
         let description: String = Input::new().with_prompt("Description").interact_text()?;
 
@@ -93,7 +91,7 @@ impl Frontend {
         Ok(())
     }
 
-    fn story_create(&mut self) -> Result<()> {
+    fn create_story(&mut self) -> Result<()> {
         if self.db.epics.is_empty() {
             println!("Error: no epics exist to assign the story to");
             return Ok(());
@@ -203,6 +201,49 @@ impl Frontend {
     fn save(&self) -> Result<()> {
         self.db.save_to_file("db.json")?;
         println!("Saved!");
+        Ok(())
+    }
+
+    fn delete_epic(&mut self) -> Result<()> {
+        if self.db.epics.is_empty() {
+            println!("Error: no epics exist");
+            return Ok(());
+        }
+
+        let epic_labels: Vec<String> = self
+            .db
+            .epics
+            .iter()
+            .map(|e| format!("#{} {}", e.id, e.name))
+            .collect();
+        let epic_index = Select::new()
+            .with_prompt("Epic to delete")
+            .items(&epic_labels)
+            .interact()?;
+        let epic_id = self.db.epics[epic_index].id;
+
+        self.db.delete_epic(epic_id)?;
+        Ok(())
+    }
+    fn delete_story(&mut self) -> Result<()> {
+        if self.db.stories.is_empty() {
+            println!("Error: no stories exist");
+            return Ok(());
+        }
+
+        let story_labels: Vec<String> = self
+            .db
+            .stories
+            .iter()
+            .map(|e| format!("#{} {}", e.id, e.name))
+            .collect();
+        let story_index = Select::new()
+            .with_prompt("Story to delete")
+            .items(&story_labels)
+            .interact()?;
+        let story_id = self.db.stories[story_index].id;
+
+        self.db.delete_story(story_id)?;
         Ok(())
     }
 }
