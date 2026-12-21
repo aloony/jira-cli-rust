@@ -241,6 +241,7 @@ dependencies = [
  "anyhow",
  "clap",
  "comfy-table",
+ "console",
  "dialoguer",
  "serde",
  "serde_json",

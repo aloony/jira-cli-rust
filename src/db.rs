@@ -12,19 +12,19 @@ pub enum Status {
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Story {
-    id: u32,
-    name: String,
-    description: String,
-    status: Status,
-    epic_id: u32,
+    pub id: u32,
+    pub name: String,
+    pub description: String,
+    pub status: Status,
+    pub epic_id: u32,
 }
 
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Epic {
-    id: u32,
-    name: String,
-    description: String,
-    status: Status,
+    pub id: u32,
+    pub name: String,
+    pub description: String,
+    pub status: Status,
 }
 
 #[derive(Debug, Default, Serialize, Deserialize)]
@@ -53,6 +53,17 @@ impl Epic {
             Cell::new(self.id),
             Cell::new(&self.name),
             Cell::new(&self.description),
+            Cell::new(&self.status.to_string()),
+        ]
+    }
+}
+impl Story {
+    pub fn row(&self) -> Vec<Cell> {
+        vec![
+            Cell::new(&self.id),
+            Cell::new(&self.name),
+            Cell::new(&self.description),
+            Cell::new(&self.epic_id),
             Cell::new(&self.status.to_string()),
         ]
     }

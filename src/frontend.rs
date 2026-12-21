@@ -1,10 +1,28 @@
 use crate::db::*;
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 use comfy_table::*;
-use dialoguer::Input;
+use dialoguer::{Input, Select};
 use std::io::{self, Write};
 
-#[derive(Debug)]
+const MENU: &[(&str, &str, State)] = &[
+    ("epics", "all epics", State::EpicReadAll),
+    // EpicRead,
+    ("ce", "create epic", State::EpicCreate),
+    // EpicChange,
+    // EpicDelete,
+    //
+    ("stories", "all stories", State::StoryReadAll),
+    // StoryRead,
+    ("cs", "create story", State::StoryCreate),
+    // StoryChange,
+    // StoryDelete,
+    //
+    ("save", "save", State::Save),
+    // Return,
+    ("q", "quit", State::Quit),
+];
+
+#[derive(Debug, Copy, Clone)]
 pub enum State {
     EpicReadAll,
     EpicRead,
@@ -38,24 +56,81 @@ impl Frontend {
     }
 
     pub fn run(&mut self) -> Result<()> {
+        console::Term::stdout().clear_screen()?;
         loop {
             match self.state {
                 State::EpicReadAll => self.epic_read_all()?,
-                _ => {
-                    todo!()
-                }
+                State::EpicRead => todo!(),
+                State::EpicCreate => self.epic_create()?,
+                State::EpicChange => todo!(),
+                State::EpicDelete => todo!(),
+
+                State::StoryReadAll => self.story_read_all()?,
+                State::StoryRead => todo!(),
+                State::StoryCreate => self.story_create()?,
+                State::StoryChange => todo!(),
+                State::StoryDelete => todo!(),
+
+                State::Save => self.save()?,
+                State::Return => todo!(),
+                State::Quit => self.quit(),
             }
 
-            self.update_state()?;
+            self.input_user()?;
+            console::Term::stdout().clear_screen()?;
         }
     }
 
-    fn update_state(&mut self) -> Result<()> {
-        let input: String = Input::new().with_prompt("Enter action: ").interact_text()?;
-        match input.as_str() {
-            "q" => self.state = State::Quit,
-            _ => self.state = State::EpicReadAll,
+    fn quit(&self) {
+        std::process::exit(0);
+    }
+
+    fn epic_create(&mut self) -> Result<()> {
+        let name: String = Input::new().with_prompt("Name").interact_text()?;
+        let description: String = Input::new().with_prompt("Description").interact_text()?;
+
+        self.db.create_epic(name, description);
+        Ok(())
+    }
+
+    fn story_create(&mut self) -> Result<()> {
+        if self.db.epics.is_empty() {
+            println!("Error: no epics exist to assign the story to");
+            return Ok(());
         }
+
+        let name: String = Input::new().with_prompt("Name").interact_text()?;
+        let description: String = Input::new().with_prompt("Description").interact_text()?;
+        let epic_labels: Vec<String> = self
+            .db
+            .epics
+            .iter()
+            .map(|e| format!("#{} {}", e.id, e.name))
+            .collect();
+        let epic_index = Select::new()
+            .with_prompt("Epic")
+            .items(&epic_labels)
+            .interact()?;
+        let epic_id = self.db.epics[epic_index].id;
+
+        self.db.create_story(name, description, epic_id)?;
+        Ok(())
+    }
+
+    fn input_user(&mut self) -> Result<()> {
+        let prompt = MENU
+            .iter()
+            .map(|(key, label, _)| format!("[{key}] {label}"))
+            .collect::<Vec<_>>()
+            .join(" | ");
+
+        let input: String = Input::new().with_prompt(prompt).interact_text()?;
+
+        self.state = MENU
+            .iter()
+            .find(|(key, ..)| *key == input)
+            .map(|(_, _, state)| *state)
+            .unwrap_or(State::EpicReadAll);
         Ok(())
     }
 
@@ -71,6 +146,29 @@ impl Frontend {
         table
             .set_header(vec!["Id", "Name", "Description", "Status"])
             .add_rows(rows);
+        println!("{table}");
+        Ok(())
+    }
+
+    fn story_read_all(&self) -> Result<()> {
+        let mut table = Table::new();
+        let rows: Vec<Vec<Cell>> = self
+            .db
+            .stories
+            .iter()
+            .cloned()
+            .map(|story| story.row())
+            .collect();
+        table
+            .set_header(vec!["Id", "Name", "Description", "Epic Id", "Status"])
+            .add_rows(rows);
+        println!("{table}");
+        Ok(())
+    }
+
+    fn save(&self) -> Result<()> {
+        self.db.save_to_file("db.json")?;
+        println!("Saved!");
         Ok(())
     }
 }
