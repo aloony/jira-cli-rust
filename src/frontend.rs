@@ -6,13 +6,13 @@ use std::io::{self, Write};
 
 const MENU: &[(&str, &str, State)] = &[
     ("epics", "all epics", State::EpicReadAll),
-    // EpicRead,
+    ("e", "one epic", State::EpicRead),
     ("ce", "create epic", State::EpicCreate),
     // EpicChange,
     // EpicDelete,
     //
     ("stories", "all stories", State::StoryReadAll),
-    // StoryRead,
+    ("s", "one story", State::StoryRead),
     ("cs", "create story", State::StoryCreate),
     // StoryChange,
     // StoryDelete,
@@ -60,13 +60,13 @@ impl Frontend {
         loop {
             match self.state {
                 State::EpicReadAll => self.epic_read_all()?,
-                State::EpicRead => todo!(),
+                State::EpicRead => self.read_epic()?,
                 State::EpicCreate => self.epic_create()?,
                 State::EpicChange => todo!(),
                 State::EpicDelete => todo!(),
 
                 State::StoryReadAll => self.story_read_all()?,
-                State::StoryRead => todo!(),
+                State::StoryRead => self.read_story()?,
                 State::StoryCreate => self.story_create()?,
                 State::StoryChange => todo!(),
                 State::StoryDelete => todo!(),
@@ -147,6 +147,40 @@ impl Frontend {
             .set_header(vec!["Id", "Name", "Description", "Status"])
             .add_rows(rows);
         println!("{table}");
+        Ok(())
+    }
+
+    fn read_epic(&self) -> Result<()> {
+        // FIX: currently, entering asd as epic_id restarts the prompt
+        // but entering non-existing index exits the current state
+        let epic_id: u32 = Input::new().with_prompt("Enter epic id").interact_text()?;
+        let epic = self.db.epics.iter().find(|e| e.id == epic_id);
+
+        if let Some(epic) = epic {
+            let mut table = Table::new();
+            table
+                .set_header(vec!["Id", "Name", "Description", "Status"])
+                .add_row(epic.row());
+            println!("{table}");
+        } else {
+            println!("Error: epic wasnt found")
+        }
+        Ok(())
+    }
+
+    fn read_story(&self) -> Result<()> {
+        let story_id: u32 = Input::new().with_prompt("Enter story id").interact_text()?;
+        let story = self.db.stories.iter().find(|s| s.id == story_id);
+
+        if let Some(story) = story {
+            let mut table = Table::new();
+            table
+                .set_header(vec!["Id", "Name", "Description", "Epic Id", "Status"])
+                .add_row(story.row());
+            println!("{table}");
+        } else {
+            println!("Error: story wasnt found")
+        }
         Ok(())
     }
 
