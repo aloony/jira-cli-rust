@@ -143,36 +143,54 @@ impl Frontend {
     }
 
     fn read_epic(&self) -> Result<()> {
-        // FIX: currently, entering asd as epic_id restarts the prompt
-        // but entering non-existing index exits the current state
-        let epic_id: u32 = Input::new().with_prompt("Enter epic id").interact_text()?;
-        let epic = self.db.get_epic(epic_id).ok();
-
-        if let Some(epic) = epic {
-            let mut table = Table::new();
-            table
-                .set_header(vec!["Id", "Name", "Description", "Status"])
-                .add_row(epic.row());
-            println!("{table}");
-        } else {
-            println!("Error: epic wasnt found")
+        if self.db.epics.is_empty() {
+            println!("Error: no epics exist");
+            return Ok(());
         }
+
+        let epic_labels: Vec<String> = self
+            .db
+            .epics
+            .iter()
+            .map(|e| format!("#{} {}", e.id, e.name))
+            .collect();
+        let epic_index = Select::new()
+            .with_prompt("Epic")
+            .items(&epic_labels)
+            .interact()?;
+        let epic = &self.db.epics[epic_index];
+
+        let mut table = Table::new();
+        table
+            .set_header(vec!["Id", "Name", "Description", "Status"])
+            .add_row(epic.row());
+        println!("{table}");
         Ok(())
     }
 
     fn read_story(&self) -> Result<()> {
-        let story_id: u32 = Input::new().with_prompt("Enter story id").interact_text()?;
-        let story = self.db.get_story(story_id).ok();
-
-        if let Some(story) = story {
-            let mut table = Table::new();
-            table
-                .set_header(vec!["Id", "Name", "Description", "Status", "Epic Id"])
-                .add_row(story.row());
-            println!("{table}");
-        } else {
-            println!("Error: story wasnt found")
+        if self.db.stories.is_empty() {
+            println!("Error: no storys exist");
+            return Ok(());
         }
+
+        let story_labels: Vec<String> = self
+            .db
+            .stories
+            .iter()
+            .map(|s| format!("#{} {}", s.id, s.name))
+            .collect();
+        let story_index = Select::new()
+            .with_prompt("Story")
+            .items(&story_labels)
+            .interact()?;
+        let story = &self.db.stories[story_index];
+
+        let mut table = Table::new();
+        table
+            .set_header(vec!["Id", "Name", "Description", "Status", "Epic Id"])
+            .add_row(story.row());
+        println!("{table}");
         Ok(())
     }
 
