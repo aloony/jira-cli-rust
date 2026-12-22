@@ -63,8 +63,8 @@ impl Story {
             Cell::new(&self.id),
             Cell::new(&self.name),
             Cell::new(&self.description),
-            Cell::new(&self.epic_id),
             Cell::new(&self.status.to_string()),
+            Cell::new(&self.epic_id),
         ]
     }
 }

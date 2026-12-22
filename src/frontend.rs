@@ -1,8 +1,7 @@
 use crate::db::*;
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 use comfy_table::*;
 use dialoguer::{Input, Select};
-use std::io::{self, Write};
 
 const MENU: &[(&str, &str, State)] = &[
     ("epics", "all epics", State::EpicReadAll),
@@ -10,13 +9,11 @@ const MENU: &[(&str, &str, State)] = &[
     ("ce", "create epic", State::EpicCreate),
     // EpicChange,
     ("de", "delete epic", State::EpicDelete),
-    //
     ("stories", "all stories", State::StoryReadAll),
     ("s", "one story", State::StoryRead),
     ("cs", "create story", State::StoryCreate),
     // StoryChange,
     ("ds", "delete story", State::StoryDelete),
-    //
     ("save", "save", State::Save),
     ("q", "quit", State::Quit),
 ];
@@ -144,7 +141,7 @@ impl Frontend {
         table
             .set_header(vec!["Id", "Name", "Description", "Status"])
             .add_rows(rows);
-        println!("{table}");
+        Self::print_titled("EPICS", &table);
         Ok(())
     }
 
@@ -173,7 +170,7 @@ impl Frontend {
         if let Some(story) = story {
             let mut table = Table::new();
             table
-                .set_header(vec!["Id", "Name", "Description", "Epic Id", "Status"])
+                .set_header(vec!["Id", "Name", "Description", "Status", "Epic Id"])
                 .add_row(story.row());
             println!("{table}");
         } else {
@@ -194,11 +191,22 @@ impl Frontend {
         table
             .set_header(vec!["Id", "Name", "Description", "Epic Id", "Status"])
             .add_rows(rows);
-        println!("{table}");
+        Self::print_titled("STORIES", &table);
         Ok(())
     }
 
+    fn print_titled(title: &str, table: &Table) {
+        let table = table.to_string();
+        let width = table.lines().next().map_or(0, |l| l.chars().count());
+        let label = format!(" {title} ");
+        let dashes = width.saturating_sub(label.chars().count());
+        let left = dashes / 2;
+        println!("{}{label}{}", "-".repeat(left), "-".repeat(dashes - left));
+        println!("{table}");
+    }
+
     fn save(&self) -> Result<()> {
+        // TODO: make autosave on any change
         self.db.save_to_file("db.json")?;
         println!("Saved!");
         Ok(())
@@ -225,6 +233,7 @@ impl Frontend {
         self.db.delete_epic(epic_id)?;
         Ok(())
     }
+
     fn delete_story(&mut self) -> Result<()> {
         if self.db.stories.is_empty() {
             println!("Error: no stories exist");
