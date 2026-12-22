@@ -14,7 +14,6 @@ const MENU: &[(&str, &str, State)] = &[
     ("cs", "create story", State::StoryCreate),
     // StoryChange,
     ("ds", "delete story", State::StoryDelete),
-    ("save", "save", State::Save),
     ("q", "quit", State::Quit),
 ];
 
@@ -32,7 +31,6 @@ pub enum State {
     StoryChange,
     StoryDelete,
 
-    Save,
     Quit,
 }
 
@@ -66,7 +64,6 @@ impl Frontend {
                 State::StoryChange => todo!(),
                 State::StoryDelete => self.delete_story()?,
 
-                State::Save => self.save()?,
                 State::Quit => self.quit(),
             }
 
@@ -85,7 +82,7 @@ impl Frontend {
         let description: String = Input::new().with_prompt("Description").interact_text()?;
 
         self.db.create_epic(name, description);
-        Ok(())
+        self.save()
     }
 
     fn create_story(&mut self) -> Result<()> {
@@ -109,7 +106,7 @@ impl Frontend {
         let epic_id = self.db.epics[epic_index].id;
 
         self.db.create_story(name, description, epic_id)?;
-        Ok(())
+        self.save()
     }
 
     fn input_user(&mut self) -> Result<()> {
@@ -206,9 +203,7 @@ impl Frontend {
     }
 
     fn save(&self) -> Result<()> {
-        // TODO: make autosave on any change
         self.db.save_to_file("db.json")?;
-        println!("Saved!");
         Ok(())
     }
 
@@ -231,7 +226,7 @@ impl Frontend {
         let epic_id = self.db.epics[epic_index].id;
 
         self.db.delete_epic(epic_id)?;
-        Ok(())
+        self.save()
     }
 
     fn delete_story(&mut self) -> Result<()> {
@@ -253,6 +248,6 @@ impl Frontend {
         let story_id = self.db.stories[story_index].id;
 
         self.db.delete_story(story_id)?;
-        Ok(())
+        self.save()
     }
 }
