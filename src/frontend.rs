@@ -7,12 +7,12 @@ const MENU: &[(&str, &str, State)] = &[
     ("epics", "all epics", State::EpicReadAll),
     ("e", "one epic", State::EpicRead),
     ("ce", "create epic", State::EpicCreate),
-    // EpicChange,
+    ("che", "change epic status", State::EpicChange),
     ("de", "delete epic", State::EpicDelete),
     ("stories", "all stories", State::StoryReadAll),
     ("s", "one story", State::StoryRead),
     ("cs", "create story", State::StoryCreate),
-    // StoryChange,
+    ("chs", "change story status", State::StoryChange),
     ("ds", "delete story", State::StoryDelete),
     ("q", "quit", State::Quit),
 ];
@@ -55,13 +55,13 @@ impl Frontend {
                 State::EpicReadAll => self.epic_read_all()?,
                 State::EpicRead => self.read_epic()?,
                 State::EpicCreate => self.create_epic()?,
-                State::EpicChange => todo!(),
+                State::EpicChange => self.change_epic()?,
                 State::EpicDelete => self.delete_epic()?,
 
                 State::StoryReadAll => self.story_read_all()?,
                 State::StoryRead => self.read_story()?,
                 State::StoryCreate => self.create_story()?,
-                State::StoryChange => todo!(),
+                State::StoryChange => self.change_story()?,
                 State::StoryDelete => self.delete_story()?,
 
                 State::Quit => self.quit(),
@@ -218,6 +218,58 @@ impl Frontend {
         let left = dashes / 2;
         println!("{}{label}{}", "-".repeat(left), "-".repeat(dashes - left));
         println!("{table}");
+    }
+
+    fn pick_status() -> Result<Status> {
+        let index = Select::new()
+            .with_prompt("New status")
+            .items(&STATUSES)
+            .interact()?;
+        Ok(STATUSES[index].clone())
+    }
+
+    fn change_epic(&mut self) -> Result<()> {
+        if self.db.epics.is_empty() {
+            println!("Error: no epics exist");
+            return Ok(());
+        }
+
+        let epic_labels: Vec<String> = self
+            .db
+            .epics
+            .iter()
+            .map(|e| format!("#{} {} [{}]", e.id, e.name, e.status))
+            .collect();
+        let epic_index = Select::new()
+            .with_prompt("Epic to change")
+            .items(&epic_labels)
+            .interact()?;
+        let epic_id = self.db.epics[epic_index].id;
+
+        self.db.get_epic_mut(epic_id)?.status = Self::pick_status()?;
+        self.save()
+    }
+
+    fn change_story(&mut self) -> Result<()> {
+        if self.db.stories.is_empty() {
+            println!("Error: no stories exist");
+            return Ok(());
+        }
+
+        let story_labels: Vec<String> = self
+            .db
+            .stories
+            .iter()
+            .map(|s| format!("#{} {} [{}]", s.id, s.name, s.status))
+            .collect();
+        let story_index = Select::new()
+            .with_prompt("Story to change")
+            .items(&story_labels)
+            .interact()?;
+        let story_id = self.db.stories[story_index].id;
+
+        self.db.get_story_mut(story_id)?.status = Self::pick_status()?;
+        self.save()
     }
 
     fn save(&self) -> Result<()> {

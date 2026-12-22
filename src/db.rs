@@ -10,6 +10,13 @@ pub enum Status {
     Closed,
 }
 
+pub const STATUSES: [Status; 4] = [
+    Status::Open,
+    Status::InProgress,
+    Status::Resolved,
+    Status::Closed,
+];
+
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct Story {
     pub id: u32,
