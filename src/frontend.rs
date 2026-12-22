@@ -165,6 +165,20 @@ impl Frontend {
             .set_header(vec!["Id", "Name", "Description", "Status"])
             .add_row(epic.row());
         println!("{table}");
+        println!("\n");
+
+        let rows: Vec<Vec<Cell>> = self
+            .db
+            .stories
+            .iter()
+            .filter(|s| s.epic_id == epic.id)
+            .map(|s| s.row())
+            .collect();
+        let mut stories = Table::new();
+        stories
+            .set_header(vec!["Id", "Name", "Description", "Status", "Epic Id"])
+            .add_rows(rows);
+        Self::print_titled("STORIES", &stories);
         Ok(())
     }
 
